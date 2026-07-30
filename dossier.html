@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Журнал наблюдателя · Досье сущностей</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: oklch(0.16 0.01 260);
+    --panel: oklch(0.19 0.012 260);
+    --panel-alt: oklch(0.21 0.012 260);
+    --border: oklch(0.3 0.01 260);
+    --ink: oklch(0.9 0.01 260);
+    --ink-dim: oklch(0.68 0.015 260);
+    --ink-faint: oklch(0.55 0.02 260);
+    --eyebrow: oklch(0.6 0.02 260);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'JetBrains Mono',monospace;
+  }
+  .display{font-family:'Barlow Condensed',sans-serif;font-weight:700;}
+  a{color:oklch(0.75 0.14 145);}
+  a:hover{color:oklch(0.82 0.16 145);}
+
+  .page{max-width:1180px;margin:0 auto;padding:64px 48px 80px;}
+
+  .masthead{
+    display:flex;flex-direction:column;gap:6px;
+    margin-bottom:40px;border-bottom:1px solid var(--border);padding-bottom:24px;
+  }
+  .eyebrow{font-size:14px;letter-spacing:.28em;text-transform:uppercase;color:var(--eyebrow);}
+  .h1{font-size:44px;letter-spacing:.01em;color:oklch(0.95 0.01 260);}
+  .sub{font-size:13px;color:oklch(0.62 0.02 260);max-width:640px;line-height:1.5;}
+
+  .layout{display:grid;grid-template-columns:280px 1fr;gap:24px;align-items:start;}
+
+  /* ---- sidebar ---- */
+  .roster{
+    background:var(--panel);border:1px solid var(--border);border-radius:4px;
+    padding:8px;position:sticky;top:24px;
+  }
+  .roster-summary{
+    display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;
+    font-size:11px;letter-spacing:.18em;color:var(--ink-faint);padding:12px 14px 8px;
+  }
+  .roster-summary::-webkit-details-marker{display:none;}
+  .roster-summary-count{margin-left:auto;font-size:10px;letter-spacing:.06em;color:var(--ink-faint);}
+  .roster-summary-chevron{transition:transform .15s ease;}
+  details[open] .roster-summary-chevron{transform:rotate(180deg);}
+  .roster-summary-active{
+    display:none;font-size:11px;color:var(--ink-dim);letter-spacing:.02em;
+    text-transform:none;padding:0 14px 10px;margin-top:-4px;
+  }
+  details:not([open]) .roster-summary-active{display:block;}
+
+  /* ---- data toolbar ---- */
+  .toolbar{display:flex;gap:8px;padding:0 14px 12px;border-bottom:1px solid var(--border);margin-bottom:8px;}
+  .toolbar label, .toolbar button{
+    flex:1;font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--ink-dim);background:var(--panel-alt);
+    border:1px solid var(--border);border-radius:3px;padding:7px 6px;text-align:center;
+    cursor:pointer;
+  }
+  .toolbar label:hover, .toolbar button:hover{color:var(--ink);border-color:oklch(0.45 0.02 260);}
+  .toolbar input[type=file]{display:none;}
+  .status-line{font-size:10.5px;line-height:1.5;color:var(--ink-faint);padding:0 14px 12px;}
+  .status-line.err{color:oklch(0.7 0.15 55);}
+  .status-line.ok{color:oklch(0.72 0.16 145);}
+  .status-line code{background:var(--panel-alt);padding:1px 4px;border-radius:2px;}
+  .roster-item{
+    display:flex;align-items:center;gap:10px;
+    padding:12px 14px;border-radius:3px;cursor:pointer;
+    border:1px solid transparent;
+  }
+  .roster-item:hover{background:var(--panel-alt);}
+  .roster-item.active{background:var(--panel-alt);border-color:var(--border);}
+  .roster-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+  .roster-avatar{width:22px;height:22px;border-radius:50%;flex-shrink:0;object-fit:cover;border:1px solid var(--border);}
+  .roster-name{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:17px;letter-spacing:.02em;}
+  .roster-class{font-size:10px;color:var(--ink-faint);margin-left:auto;letter-spacing:.08em;text-transform:uppercase;}
+
+  /* ---- photo frame ---- */
+  .photo-frame{
+    position:relative;margin-bottom:28px;border-radius:3px;overflow:hidden;
+    background:oklch(0.1 0.005 260);border:1px solid var(--border);
+  }
+  .photo-frame img{display:block;width:100%;max-height:420px;object-position:0 20%;object-fit:cover;filter:saturate(0.9) contrast(1.05);cursor:zoom-in;}
+  .photo-corner{position:absolute;width:16px;height:16px;border-color:oklch(0.85 0.02 260 / 0.7);pointer-events:none;}
+  .photo-corner.tl{top:8px;left:8px;border-top:2px solid;border-left:2px solid;}
+  .photo-corner.tr{top:8px;right:8px;border-top:2px solid;border-right:2px solid;}
+  .photo-corner.bl{bottom:8px;left:8px;border-bottom:2px solid;border-left:2px solid;}
+  .photo-corner.br{bottom:8px;right:8px;border-bottom:2px solid;border-right:2px solid;}
+  .photo-caption{
+    position:absolute;left:0;right:0;bottom:0;
+    display:flex;justify-content:space-between;align-items:center;
+    padding:8px 16px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;
+    color:oklch(0.85 0.01 260);background:linear-gradient(0deg, oklch(0 0 0 / 0.65), transparent);
+  }
+
+  /* ---- dossier card ---- */
+  .card{
+    background:var(--panel);border:1px solid var(--border);border-radius:4px;
+    padding:36px 40px;
+  }
+  .card-head{display:flex;gap:28px;align-items:center;border-bottom:1px solid var(--border);padding-bottom:28px;margin-bottom:28px;}
+  .icon-wrap{width:100px;height:100px;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+  .head-text{display:flex;flex-direction:column;gap:6px;}
+  .tier-chip{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-faint);}
+  .tier-chip b{letter-spacing:.04em;}
+  .ent-name{font-size:38px;letter-spacing:.01em;color:oklch(0.95 0.01 260);}
+  .ent-class{font-size:12.5px;color:var(--ink-dim);max-width:620px;line-height:1.5;}
+
+  .stat-strip{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:28px;}
+  .stat{background:var(--panel-alt);border:1px solid var(--border);border-radius:3px;padding:14px 16px;}
+  .stat-label{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:6px;}
+  .stat-value{font-size:13px;color:var(--ink);line-height:1.4;}
+
+  .section{margin-bottom:24px;}
+  .section:last-child{margin-bottom:0;}
+  .section-title{
+    font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;
+    letter-spacing:.08em;text-transform:uppercase;color:oklch(0.8 0.02 260);
+    margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border);
+  }
+  .section-text{font-size:13px;line-height:1.65;color:var(--ink-dim);}
+  .section ul{margin:0;padding-left:18px;font-size:13px;line-height:1.7;color:var(--ink-dim);}
+  .section li::marker{color:var(--ink-faint);}
+
+  .footer-note{margin-top:40px;font-size:11px;color:oklch(0.42 0.02 260);letter-spacing:.08em;text-align:center;}
+
+  /* ---- lightbox ---- */
+  .lightbox{
+    position:fixed;inset:0;z-index:1000;
+    background:oklch(0 0 0 / 0.88);
+    display:none;align-items:center;justify-content:center;
+    padding:5vh 5vw;cursor:zoom-out;
+  }
+  .lightbox.open{display:flex;}
+  .lightbox img{max-width:100%;max-height:100%;object-fit:contain;border-radius:4px;box-shadow:0 20px 60px oklch(0 0 0 / 0.5);cursor:default;}
+  .lightbox-close{
+    position:fixed;top:20px;right:20px;width:40px;height:40px;border-radius:50%;
+    background:var(--panel-alt);border:1px solid var(--border);color:var(--ink);
+    font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  }
+  .lightbox-close:hover{color:oklch(0.95 0.01 260);border-color:oklch(0.45 0.02 260);}
+
+  /* ---- responsive overrides: placed last on purpose so they win the
+     cascade over the unconditional rules above (equal specificity —
+     source order decides, and media queries don't get special priority) ---- */
+  @media (max-width:860px){
+    .layout{grid-template-columns:1fr;}
+    .roster{position:static;top:auto;}
+    #rosterList{max-height:42vh;overflow-y:auto;}
+  }
+  @media (max-width:600px){
+    .page{padding:32px 16px 56px;}
+    .h1{font-size:32px;}
+    .card{padding:22px 18px;}
+    .card-head{gap:16px;}
+    .icon-wrap{width:72px;height:72px;}
+    .ent-name{font-size:28px;}
+    .stat-strip{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="masthead">
+    <div class="eyebrow">Журнал наблюдателя · Секция «Сущности»</div>
+    <div class="h1 display">Досье сущностей</div>
+    <div class="sub">Полевые записи по существам, зафиксированным внутри жилого блока. Выберите сущность в списке слева, чтобы открыть досье.</div>
+  </div>
+
+  <div class="layout">
+    <div class="roster" id="roster">
+      <details class="roster-details" id="rosterDetails" open>
+        <summary class="roster-summary">
+          <span>СПИСОК НАБЛЮДЕНИЙ</span>
+          <span class="roster-summary-count" id="rosterCount"></span>
+          <span class="roster-summary-chevron">▾</span>
+        </summary>
+        <div class="roster-summary-active" id="rosterActiveLine"></div>
+        <div class="toolbar">
+          <label for="jsonInput">📂 Загрузить JSON</label>
+          <input type="file" id="jsonInput" accept="application/json,.json">
+          <button onclick="exportJSON()">💾 Скачать JSON</button>
+        </div>
+        <div class="status-line" id="statusLine">Загрузка entities.json…</div>
+        <div id="rosterList"></div>
+      </details>
+    </div>
+    <div class="card" id="card"></div>
+  </div>
+
+  <div class="footer-note">ДАННЫЕ ХРАНЯТСЯ В ФАЙЛЕ ENTITIES.JSON РЯДОМ С ЭТОЙ СТРАНИЦЕЙ · HTML РЕДАКТИРОВАТЬ НЕ НУЖНО</div>
+</div>
+
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <button class="lightbox-close" onclick="closeLightbox(event)">✕</button>
+  <img id="lightboxImg" src="" alt="" onclick="event.stopPropagation()">
+</div>
+
+<script>
+/* ==========================================================================
+   КЛАССЫ ОПАСНОСТИ
+   Совпадают со шкалой из «Значки опасности»: форма = сложность звука,
+   цвет = уровень угрозы. Не переименовывайте ключи (tier0..tier4, unknown) —
+   на них ссылаются сущности через поле tier.
+   ========================================================================== */
+const TIERS = {
+  tier0: {
+    code:'TIER 0', name:'ФОН', sub:'Без опасности', color:'oklch(0.72 0.16 145)',
+    icon:`<svg width="100" height="100" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="30" fill="none" stroke="oklch(0.72 0.16 145)" stroke-width="2.5"/>
+    </svg>`
+  },
+  tier1: {
+    code:'TIER I', name:'ШОРОХ', sub:'Низкая опасность', color:'oklch(0.8 0.18 95)',
+    icon:`<svg width="100" height="100" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="30" fill="none" stroke="oklch(0.8 0.18 95)" stroke-width="2.5"/>
+      <line x1="88" y1="50" x2="95" y2="50" stroke="oklch(0.8 0.18 95)" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="69" y1="82.91" x2="72.5" y2="88.97" stroke="oklch(0.8 0.18 95)" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="31" y1="82.91" x2="27.5" y2="88.97" stroke="oklch(0.8 0.18 95)" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="12" y1="50" x2="5" y2="50" stroke="oklch(0.8 0.18 95)" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="31" y1="17.09" x2="27.5" y2="11.03" stroke="oklch(0.8 0.18 95)" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="69" y1="17.09" x2="72.5" y2="11.03" stroke="oklch(0.8 0.18 95)" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>`
+  },
+  tier2: {
+    code:'TIER II', name:'СКРЕЖЕТ', sub:'Умеренная опасность', color:'oklch(0.75 0.19 55)',
+    icon:`<svg width="100" height="100" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="30" fill="none" stroke="oklch(0.75 0.19 55)" stroke-width="2.5"/>
+      <line x1="88" y1="50" x2="95" y2="50" stroke="oklch(0.75 0.19 55)" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="12" y1="50" x2="5" y2="50" stroke="oklch(0.75 0.19 55)" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="72.5" y1="88.97" x2="27.5" y2="11.03" stroke="oklch(0.75 0.19 55)" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="27.5" y1="88.97" x2="72.5" y2="11.03" stroke="oklch(0.75 0.19 55)" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>`
+  },
+  tier3: {
+    code:'TIER III', name:'РЁВ', sub:'Высокая опасность', color:'oklch(0.65 0.21 25)',
+    icon:`<svg width="100" height="100" viewBox="0 0 100 100">
+      <polygon points="79.84,46.86 97,50 79.84,53.14" fill="oklch(0.65 0.21 25)"/>
+      <polygon points="73.31,68.88 83.23,83.23 68.88,73.31" fill="oklch(0.65 0.21 25)"/>
+      <polygon points="53.14,79.84 50,97 46.86,79.84" fill="oklch(0.65 0.21 25)"/>
+      <polygon points="31.12,73.31 16.77,83.23 26.69,68.88" fill="oklch(0.65 0.21 25)"/>
+      <polygon points="20.16,53.14 3,50 20.16,46.86" fill="oklch(0.65 0.21 25)"/>
+      <polygon points="26.69,31.12 16.77,16.77 31.12,26.69" fill="oklch(0.65 0.21 25)"/>
+      <polygon points="46.86,20.16 50,3 53.14,20.16" fill="oklch(0.65 0.21 25)"/>
+      <polygon points="68.88,26.69 83.23,16.77 73.31,31.12" fill="oklch(0.65 0.21 25)"/>
+      <circle cx="50" cy="50" r="30" fill="none" stroke="oklch(0.65 0.21 25)" stroke-width="3"/>
+      <line x1="80" y1="50" x2="20" y2="50" stroke="oklch(0.65 0.21 25)" stroke-width="4" stroke-linecap="round"/>
+      <line x1="71.21" y1="71.21" x2="28.79" y2="28.79" stroke="oklch(0.65 0.21 25)" stroke-width="4" stroke-linecap="round"/>
+      <line x1="50" y1="80" x2="50" y2="20" stroke="oklch(0.65 0.21 25)" stroke-width="4" stroke-linecap="round"/>
+      <line x1="28.79" y1="71.21" x2="71.21" y2="28.79" stroke="oklch(0.65 0.21 25)" stroke-width="4" stroke-linecap="round"/>
+    </svg>`
+  },
+  tier4: {
+    code:'TIER IV', name:'ТИШЬ', sub:'Экстремальная опасность', color:'oklch(0.75 0.03 260)',
+    icon:`<svg width="100" height="100" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="36" fill="oklch(0.1 0.005 260)" stroke="oklch(0.4 0.01 260)" stroke-width="2"/>
+      <circle cx="50" cy="50" r="5" fill="oklch(0.97 0.005 260)"/>
+    </svg>`
+  },
+  unknown: {
+    code:'TIER ?', name:'НЕИЗВЕСТНО', sub:'Класс не определён', color:'oklch(0.68 0.06 300)',
+    icon:`<svg width="100" height="100" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="32" fill="none" stroke="oklch(0.68 0.06 300)" stroke-width="2.5" stroke-dasharray="6 5"/>
+      <line x1="44" y1="44" x2="44" y2="54" stroke="oklch(0.68 0.06 300)" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="58" y1="40" x2="52" y2="50" stroke="oklch(0.68 0.06 300)" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="56" cy="58" r="2.4" fill="oklch(0.68 0.06 300)"/>
+    </svg>`
+  }
+};
+
+/* ==========================================================================
+   СУЩНОСТИ
+   Данные больше не хранятся в этом файле — они лежат в entities.json рядом
+   с этой страницей. Схема одной сущности:
+
+   {
+     "id": "unikalny-id",
+     "name": "Имя",
+     "tier": "tier1",                // ключ из TIERS выше: tier0..tier4, unknown
+     "classification": "Короткая строка-подзаголовок",
+     "photo": { "src": "entities/imya.jpg", "caption": "Подпись" }, // необязательно
+     "stats": [ { "label": "...", "value": "..." } ],
+     "sections": [
+       { "title": "...", "text": "..." },      // обычный абзац
+       { "title": "...", "list": ["...", "..."] } // маркированный список
+     ]
+   }
+
+   Чтобы добавить сущность: откройте entities.json в любом текстовом
+   редакторе, скопируйте один объект внутри массива, вставьте через запятую
+   и измените поля. Фото кладите в папку entities/ рядом и указывайте
+   относительный путь в photo.src.
+   ========================================================================== */
+let ENTITIES = [];
+let activeId = null;
+
+function setStatus(text, kind){
+  const el = document.getElementById('statusLine');
+  el.textContent = text;
+  el.className = 'status-line' + (kind ? ' ' + kind : '');
+}
+
+function loadEntities(list, sourceLabel){
+  ENTITIES = Array.isArray(list) ? list : [];
+  activeId = ENTITIES[0] ? ENTITIES[0].id : null;
+  renderRoster();
+  renderCard();
+  setStatus(`Загружено: ${ENTITIES.length} сущ. · ${sourceLabel}`, 'ok');
+}
+
+// Автозагрузка entities.json рядом со страницей. Работает при открытии
+// через локальный сервер (например `python3 -m http.server`) или на хостинге.
+// При открытии файла напрямую двойным кликом браузер может заблокировать
+// это по соображениям безопасности — тогда воспользуйтесь кнопкой
+// «Загрузить JSON» ниже и выберите entities.json вручную.
+fetch('entities.json')
+  .then(r => { if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .then(data => loadEntities(data, 'entities.json'))
+  .catch(err => {
+    setStatus('Не удалось загрузить entities.json автоматически (ограничение браузера для локальных файлов). Нажмите «Загрузить JSON» и выберите файл вручную, либо откройте страницу через локальный сервер.', 'err');
+  });
+
+document.getElementById('jsonInput').addEventListener('change', function(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(evt){
+    try{
+      const data = JSON.parse(evt.target.result);
+      loadEntities(data, file.name + ' (вручную)');
+    }catch(err){
+      setStatus('Файл не похож на корректный JSON: ' + err.message, 'err');
+    }
+  };
+  reader.readAsText(file);
+});
+
+function exportJSON(){
+  const blob = new Blob([JSON.stringify(ENTITIES, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'entities.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* ==========================================================================
+   РЕНДЕР
+   ========================================================================== */
+function renderRoster(){
+  const el = document.getElementById('rosterList');
+  let html = '';
+  ENTITIES.forEach(ent => {
+    const tier = TIERS[ent.tier] || TIERS.unknown;
+    const active = ent.id === activeId ? ' active' : '';
+    const avatar = ent.photo && ent.photo.src
+      ? `<img class="roster-avatar" src="${ent.photo.src}" alt="" style="box-shadow:0 0 0 1px ${tier.color};">`
+      : `<span class="roster-dot" style="background:${tier.color};box-shadow:0 0 8px ${tier.color};"></span>`;
+    html += `
+      <div class="roster-item${active}" onclick="selectEntity('${ent.id}')">
+        ${avatar}
+        <span class="roster-name">${ent.name}</span>
+        <span class="roster-class">${tier.code}</span>
+      </div>`;
+  });
+  el.innerHTML = html;
+
+  const countEl = document.getElementById('rosterCount');
+  if(countEl) countEl.textContent = ENTITIES.length ? ENTITIES.length + ' шт.' : '';
+
+  const activeLineEl = document.getElementById('rosterActiveLine');
+  if(activeLineEl){
+    const activeEnt = ENTITIES.find(e => e.id === activeId);
+    if(activeEnt){
+      const tier = TIERS[activeEnt.tier] || TIERS.unknown;
+      activeLineEl.innerHTML = `Открыто: <b style="color:${tier.color};">${activeEnt.name}</b>`;
+    } else {
+      activeLineEl.textContent = '';
+    }
+  }
+}
+
+function renderCard(){
+  const ent = ENTITIES.find(e => e.id === activeId);
+  const el = document.getElementById('card');
+  if(!ent){ el.innerHTML = '<div class="section-text">Нет данных. Добавьте сущность в entities.json.</div>'; return; }
+  const tier = TIERS[ent.tier] || TIERS.unknown;
+
+  let photoHtml = '';
+  if(ent.photo && ent.photo.src){
+    photoHtml = `
+      <div class="photo-frame">
+        <img src="${ent.photo.src}" alt="${ent.name}" onclick="openLightbox(this.src, this.alt)">
+        <span class="photo-corner tl"></span><span class="photo-corner tr"></span>
+        <span class="photo-corner bl"></span><span class="photo-corner br"></span>
+        <div class="photo-caption">
+          <span>${ent.photo.caption || 'Полевой снимок'}</span>
+          <span style="color:${tier.color};">${tier.code}</span>
+        </div>
+      </div>`;
+  }
+
+  let statsHtml = '';
+  if(ent.stats && ent.stats.length){
+    statsHtml = `<div class="stat-strip">${ent.stats.map(s => `
+      <div class="stat">
+        <div class="stat-label">${s.label}</div>
+        <div class="stat-value">${s.value}</div>
+      </div>`).join('')}</div>`;
+  }
+
+  let sectionsHtml = '';
+  if(ent.sections && ent.sections.length){
+    sectionsHtml = ent.sections.map(s => {
+      const body = s.list
+        ? `<ul>${s.list.map(li => `<li>${li}</li>`).join('')}</ul>`
+        : `<div class="section-text">${s.text || ''}</div>`;
+      return `<div class="section"><div class="section-title">${s.title}</div>${body}</div>`;
+    }).join('');
+  }
+
+  el.innerHTML = `
+    <div class="card-head">
+      <div class="icon-wrap">${tier.icon}</div>
+      <div class="head-text">
+        <div class="tier-chip"><span style="color:${tier.color};">${tier.code}</span> · <b style="color:${tier.color};">${tier.name}</b> · ${tier.sub}</div>
+        <div class="ent-name display">${ent.name}</div>
+        <div class="ent-class">${ent.classification || ''}</div>
+      </div>
+    </div>
+    ${photoHtml}
+    ${statsHtml}
+    ${sectionsHtml}
+  `;
+}
+
+function selectEntity(id){
+  activeId = id;
+  renderRoster();
+  renderCard();
+}
+
+/* ---- lightbox: full, uncropped photo view ---- */
+function openLightbox(src, alt){
+  const overlay = document.getElementById('lightbox');
+  const img = document.getElementById('lightboxImg');
+  img.src = src;
+  img.alt = alt || '';
+  overlay.classList.add('open');
+}
+function closeLightbox(e){
+  if(e) e.stopPropagation();
+  document.getElementById('lightbox').classList.remove('open');
+}
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape') closeLightbox();
+});
+
+/* ---- на мобильных экранах список сущностей стартует свёрнутым,
+   чтобы не занимать весь первый экран; на десктопе остаётся открытым ---- */
+(function(){
+  const rd = document.getElementById('rosterDetails');
+  if(rd && window.innerWidth <= 860){ rd.removeAttribute('open'); }
+})();
+</script>
+</body>
+</html>
