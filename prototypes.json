@@ -1,0 +1,32 @@
+[
+  {
+    "id": "1",
+    "name": "Прототип v1",
+    "url": "https://okak-ruby.vercel.app/",
+    "preview": "prototypes/prototype-1.webp",
+    "status": "ready",
+    "description": "Прототип с примитивной бесконечной генерацией комнат"
+  },
+  {
+    "id": "1.1",
+    "name": "Альтернативный прототип v1",
+    "url": "https://alternative-prototype.vercel.app/",
+    "preview": "prototypes/prototype-1.1.webp",
+    "status": "ready",
+    "description": "Прототип с механикой детектора и подъездным окружением"
+  },
+  {
+    "id": "2",
+    "name": "Прототип v2",
+    "url": "https://giga-babylon-prototype.vercel.app/",
+    "preview": "prototypes/prototype-2.webp",
+    "status": "ready",
+    "description": "Прототип, который углубляет механики сущностей"
+  },
+  {
+    "id": "3",
+    "name": "Прототип v3",
+    "status": "in-development",
+    "description": "Прототип с поддержкой сетевой игры"
+  }
+]
